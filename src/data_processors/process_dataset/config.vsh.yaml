@@ -1,0 +1,41 @@
+__merge__: ../../api/comp_data_processor.yaml
+name: process_dataset
+label: Process dataset
+summary: "Pseudobulk a Perturb-seq dataset and split double perturbations into train and test."
+description: |
+  Pseudobulks cells per perturbation condition (mean of log-normalised expression) and splits
+  the conditions. With the default `ahlmann_eltze_2025` protocol the split re-implements the
+  Norman split of Ahlmann-Eltze, Huber & Anders (2025): all single perturbations and a random half
+  of the doubles for training, a random half of the remaining doubles for testing, and the rest
+  held out (unused).
+arguments:
+  - name: "--seed"
+    type: integer
+    default: 1
+    description: Random seed for the split (the paper used seeds 1 to 5).
+  - name: "--split_protocol"
+    type: string
+    default: ahlmann_eltze_2025
+    choices: [ahlmann_eltze_2025, all_remaining]
+    description: |
+      `ahlmann_eltze_2025`: the paper's split (train / test / unused holdout).
+      `all_remaining`: every remaining double whose singles were measured goes to test.
+  - name: "--min_cells"
+    type: integer
+    default: 1
+    description: Drop conditions with fewer cells than this.
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [numpy, pandas, scipy, anndata]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

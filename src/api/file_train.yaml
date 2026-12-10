@@ -1,0 +1,18 @@
+type: file
+example: "resources_test/task_genetic_perturbation_prediction/norman_toy/train.anndata.zarr"
+label: "Training data"
+summary: Pseudobulked expression of the control, all single perturbations and half of the double perturbations.
+info:
+  format:
+    type: anndata_zarr
+    X:
+      type: double
+      description: Mean log-normalised expression per condition (pseudobulk).
+      required: true
+    obs:
+      - {type: string, name: perturbation_type, description: "One of `control`, `single`, `double`.", required: true}
+      - {type: string, name: targets, description: "Perturbed genes joined by `+` (sorted); empty for control.", required: true}
+      - {type: integer, name: n_cells, description: Number of cells in the pseudobulk., required: true}
+    uns:
+      - {type: string, name: dataset_id, description: "A unique identifier for the dataset", required: true}
+      - {type: string, name: normalization_id, description: "Which normalization was used", required: true}

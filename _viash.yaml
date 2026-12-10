@@ -1,0 +1,61 @@
+viash_version: 0.9.7
+
+name: task_genetic_perturbation_prediction
+organization: openproblems-bio
+version: dev
+
+license: MIT
+keywords: [single-cell, perturbation, CRISPR, Perturb-seq, genetic interaction, openproblems, benchmark]
+links:
+  issue_tracker: https://github.com/openproblems-bio/task_genetic_perturbation_prediction/issues
+  repository: https://github.com/openproblems-bio/task_genetic_perturbation_prediction
+  docker_registry: ghcr.io
+
+label: Genetic perturbation prediction
+summary: Predict the transcriptomic effect of unseen combinatorial (double) genetic perturbations.
+description: |
+  Given single-cell expression profiles for the unperturbed control, every single-gene
+  perturbation, and a subset of double-gene perturbations, predict the mean expression
+  profile of held-out double perturbations.
+
+  This task ports the double-perturbation benchmark of Ahlmann-Eltze, Huber & Anders
+  (Nature Methods 2025), who showed that deep-learning models (GEARS, scGPT, scFoundation,
+  UCE, scBERT, Geneformer, CPA) did not outperform a simple additive baseline, which predicts
+  a double perturbation as the sum of the two single-perturbation effects. Making this a living
+  Open Problems benchmark lets new foundation models and perturbation predictors be checked
+  against the same simple baselines on equal footing.
+
+  Data are pseudobulked per condition. The default split re-implements the paper's Norman
+  split: all single perturbations and a random half of the double perturbations are used for
+  training, a random half of the remaining doubles for testing, and the rest is held out.
+  Methods are scored on the 1,000 genes most expressed in control cells, using L2 distance and
+  the Pearson correlation of predicted versus observed change from control (Pearson delta).
+
+references:
+  doi:
+    - 10.1038/s41592-025-02772-6
+    - 10.1126/science.aax4438
+
+info:
+  image: thumbnail.svg
+  test_resources:
+    # synthetic, created by scripts/create_test_resources/norman_toy.py
+    - path: resources_test/common/norman_toy
+      dest: resources_test/common/norman_toy
+    - path: resources_test/task_genetic_perturbation_prediction/norman_toy
+      dest: resources_test/task_genetic_perturbation_prediction/norman_toy
+
+authors:
+  - name: Yaxi (April) Yang
+    roles: [ "author", "maintainer" ]
+
+config_mods: |
+  .runners[.type == "nextflow"].config.labels := { lowmem : "memory = 20.Gb", midmem : "memory = 50.Gb", highmem : "memory = 100.Gb", lowcpu : "cpus = 5", midcpu : "cpus = 15", highcpu : "cpus = 30", lowtime : "time = 1.h", midtime : "time = 4.h", hightime : "time = 8.h", veryhightime : "time = 24.h" }
+  .engines[.type == "docker"].setup += { type: "docker", env: ["ANNDATA_AUTO_SHARD_ZARR_V3=1", "OMP_NUM_THREADS=4", "OPENBLAS_NUM_THREADS=4", "MKL_NUM_THREADS=4", "NUMBA_NUM_THREADS=4"] }
+
+repositories:
+  - name: openproblems
+    type: github
+    repo: openproblems-bio/openproblems
+    tag: build/main
+

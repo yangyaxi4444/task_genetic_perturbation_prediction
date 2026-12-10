@@ -1,0 +1,10 @@
+# Exact versions used for the smoke test and the Viash native-engine tests
+# (Python 3.13.18, Linux x86_64, 2026-12-10). The Docker images in the Viash
+# configs (openproblems/base_python:1) bring their own versions; those were NOT tested.
+anndata==0.14.0
+zarr==3.4.2
+numcodecs==0.17.1
+h5py==3.16.0
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1

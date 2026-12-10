@@ -1,0 +1,4 @@
+-r requirements.txt
+# Only needed to download Norman with gears.PertData (scripts/create_resources/norman_local.py
+# does not need it). Not tested here.
+cell-gears  # untested

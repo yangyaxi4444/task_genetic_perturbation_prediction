@@ -1,0 +1,29 @@
+type: file
+example: "resources_test/common/norman_toy/dataset.anndata.zarr"
+label: "Common Dataset"
+summary: A single-cell CRISPR perturbation screen with single and combinatorial (double) perturbations.
+description: |
+  Single-cell expression data from a Perturb-seq screen in the GEARS `perturb_processed.h5ad`
+  layout (e.g. Norman et al. 2019). `X` holds log-normalised expression. Each cell has a
+  `condition` such as `ctrl`, `GENE1+ctrl` (single) or `GENE1+GENE2` (double).
+info:
+  format:
+    type: anndata_zarr
+    X:
+      type: double
+      description: Log-normalised expression.
+      required: true
+    obs:
+      - type: string
+        name: condition
+        description: "Perturbation condition in GEARS notation: `ctrl`, `A+ctrl` or `A+B`."
+        required: true
+    uns:
+      - {type: string, name: dataset_id, description: "A unique identifier for the dataset", required: true}
+      - {type: string, name: dataset_name, description: Nicely formatted name., required: true}
+      - {type: string, name: dataset_url, description: Link to the original source of the dataset., required: false}
+      - {type: string, name: dataset_reference, description: Bibtex reference of the paper in which the dataset was published., required: false}
+      - {type: string, name: dataset_summary, description: Short description of the dataset., required: true}
+      - {type: string, name: dataset_description, description: Long description of the dataset., required: true}
+      - {type: string, name: dataset_organism, description: The organism of the sample in the dataset., required: false}
+      - {type: string, name: normalization_id, description: "Which normalization was used", required: true}

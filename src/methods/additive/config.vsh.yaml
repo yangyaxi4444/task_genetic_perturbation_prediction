@@ -1,0 +1,32 @@
+__merge__: ../../api/comp_method.yaml
+name: additive
+label: Additive
+summary: "Predicts a double perturbation as control plus the sum of the two single-perturbation effects."
+description: |
+  The simple baseline from Ahlmann-Eltze, Huber & Anders (2025): for a double perturbation A+B,
+  predict control + (A - control) + (B - control), using pseudobulked single-perturbation
+  profiles. It uses no information about the double perturbations themselves, yet the paper
+  found that none of the deep-learning models (GEARS, scGPT, scFoundation, ...) outperformed it.
+references:
+  doi:
+    - 10.1038/s41592-025-02772-6
+links:
+  repository: https://github.com/const-ae/linear_perturbation_prediction-Paper
+  documentation: https://github.com/const-ae/linear_perturbation_prediction-Paper/blob/main/benchmark/src/run_additive_model.py
+info:
+  preferred_normalization: log_cp10k
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [numpy, pandas, anndata]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

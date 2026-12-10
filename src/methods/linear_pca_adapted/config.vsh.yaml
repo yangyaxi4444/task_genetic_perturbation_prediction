@@ -1,0 +1,52 @@
+__merge__: ../../api/comp_method.yaml
+name: linear_pca_adapted
+label: Linear PCA (adapted to doubles)
+summary: "ADAPTED baseline, not an exact reproduction: the paper's bilinear ridge model with PCA gene embeddings, with double perturbations embedded as the sum of their two genes' embeddings."
+description: |
+  **This is an adaptation, not an exact reproduction of the paper.**
+
+  What is taken from the paper: the model and fitting procedure of
+  `benchmark/src/run_linear_pretrained_model.R` (`solve_y_axb`) with
+  `gene_embedding = pert_embedding = training_data`, `pca_dim = 10` and `ridge_penalty = 0.1`.
+  A PCA of the gene-by-condition training matrix gives an embedding G for every gene, a
+  perturbation of gene g is embedded as G[g], and the change from control is fit as
+  Y = G W P + b with ridge penalties on both sides.
+
+  What is different: in the paper, this linear model is evaluated on held-out *single*
+  perturbations (Adamson, Replogle). For the *double*-perturbation (Norman) benchmark the
+  paper compares against the additive baseline, not this model. Here a double perturbation
+  A+B is embedded as G[A] + G[B]; that choice is ours. Also: the PCA is a centred SVD in
+  NumPy rather than `irlba::prcomp_irlba`, and the training matrix includes training doubles.
+  Results from this component should not be reported as the paper's linear model.
+references:
+  doi:
+    - 10.1038/s41592-025-02772-6
+links:
+  repository: https://github.com/const-ae/linear_perturbation_prediction-Paper
+  documentation: https://github.com/const-ae/linear_perturbation_prediction-Paper/blob/main/benchmark/src/run_linear_pretrained_model.R
+info:
+  preferred_normalization: log_cp10k
+arguments:
+  - name: "--pca_dim"
+    type: integer
+    default: 10
+    description: Number of PCA dimensions.
+  - name: "--ridge_penalty"
+    type: double
+    default: 0.1
+    description: Ridge penalty for both sides of the bilinear model.
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [numpy, pandas, anndata]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

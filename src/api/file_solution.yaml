@@ -1,0 +1,25 @@
+type: file
+example: "resources_test/task_genetic_perturbation_prediction/norman_toy/solution.anndata.zarr"
+label: "Solution"
+summary: Observed pseudobulk expression of the held-out double perturbations.
+info:
+  format:
+    type: anndata_zarr
+    X:
+      type: double
+      description: Observed mean log-normalised expression per held-out condition.
+      required: true
+    obs:
+      - {type: string, name: targets, description: "Perturbed genes joined by `+` (sorted).", required: true}
+    var:
+      - {type: double, name: control_mean, description: Mean expression in control cells (used for delta metrics)., required: true}
+      - {type: integer, name: control_expr_rank, description: "Rank of the gene by control expression (1 = highest).", required: true}
+    uns:
+      - {type: string, name: dataset_id, description: "A unique identifier for the dataset", required: true}
+      - {type: string, name: dataset_name, description: Nicely formatted name., required: true}
+      - {type: string, name: dataset_url, description: Link to the original source of the dataset., required: false}
+      - {type: string, name: dataset_reference, description: Bibtex reference of the paper in which the dataset was published., required: false}
+      - {type: string, name: dataset_summary, description: Short description of the dataset., required: true}
+      - {type: string, name: dataset_description, description: Long description of the dataset., required: true}
+      - {type: string, name: dataset_organism, description: The organism of the sample in the dataset., required: false}
+      - {type: string, name: normalization_id, description: "Which normalization was used", required: true}

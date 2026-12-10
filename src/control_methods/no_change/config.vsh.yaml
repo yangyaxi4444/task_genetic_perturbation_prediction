@@ -1,0 +1,23 @@
+__merge__: ../../api/comp_control_method.yaml
+name: no_change
+label: "No change"
+summary: "Negative control: predicts the control (unperturbed) expression for every perturbation."
+description: |
+  Negative control: predicts the control (unperturbed) expression for every perturbation.
+info:
+  preferred_normalization: log_cp10k
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [numpy, pandas, anndata]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

@@ -1,0 +1,6 @@
+-r requirements.txt
+# Needed by the Open Problems component tests (common/component_tests/*.py), i.e. `viash test`.
+# Not on PyPI; pinned to the commit used for testing.
+openproblems @ git+https://github.com/openproblems-bio/core.git@25ab9aba7ba9a5350b97fd256b8cb4f0732149f4#subdirectory=packages/python/openproblems
+PyYAML==6.0.3
+requests==2.34.2

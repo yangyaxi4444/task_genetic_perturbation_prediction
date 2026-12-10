@@ -1,0 +1,67 @@
+__merge__: ../../api/comp_metric.yaml
+name: perturbation_metrics
+info:
+  metrics:
+    - name: l2_top1000
+      label: L2 distance (top 1000 genes)
+      summary: "Euclidean distance between predicted and observed expression on the 1,000 genes most expressed in control, averaged over perturbations."
+      description: |
+        Main metric of Ahlmann-Eltze, Huber & Anders (2025). For each held-out perturbation,
+        the L2 distance between the predicted and observed pseudobulk expression is computed over
+        the `n_top_genes` genes with the highest control expression, then averaged.
+      references:
+        doi: 10.1038/s41592-025-02772-6
+      links:
+        repository: https://github.com/const-ae/linear_perturbation_prediction-Paper
+        documentation: https://github.com/const-ae/linear_perturbation_prediction-Paper/blob/main/notebooks/double_perturbation_analysis.Rmd
+      min: 0
+      max: +.inf
+      maximize: false
+    - name: pearson_delta_top1000
+      label: Pearson delta (top 1000 genes)
+      summary: "Pearson correlation between predicted and observed change from control, averaged over perturbations."
+      description: |
+        For each held-out perturbation, the Pearson correlation between (prediction - control)
+        and (observed - control) over the top 1,000 control-expressed genes, then averaged.
+      references:
+        doi: 10.1038/s41592-025-02772-6
+      links:
+        repository: https://github.com/const-ae/linear_perturbation_prediction-Paper
+        documentation: https://github.com/const-ae/linear_perturbation_prediction-Paper/blob/main/notebooks/double_perturbation_analysis.Rmd
+      min: -1
+      max: 1
+      maximize: true
+    - name: pearson_top1000
+      label: Pearson (top 1000 genes)
+      summary: "Pearson correlation between predicted and observed expression, averaged over perturbations."
+      description: |
+        Same as Pearson delta but on raw expression rather than change from control. Reported
+        for comparison; it is inflated by baseline expression, which is why the paper prefers
+        L2 and Pearson delta.
+      references:
+        doi: 10.1038/s41592-025-02772-6
+      links:
+        repository: https://github.com/const-ae/linear_perturbation_prediction-Paper
+        documentation: https://github.com/const-ae/linear_perturbation_prediction-Paper/blob/main/notebooks/double_perturbation_analysis.Rmd
+      min: -1
+      max: 1
+      maximize: true
+arguments:
+  - name: "--n_top_genes"
+    type: integer
+    default: 1000
+    description: Number of top control-expressed genes to evaluate on.
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [numpy, anndata]
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]
