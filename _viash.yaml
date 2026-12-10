@@ -7,8 +7,8 @@ version: dev
 license: MIT
 keywords: [single-cell, perturbation, CRISPR, Perturb-seq, genetic interaction, openproblems, benchmark]
 links:
-  issue_tracker: https://github.com/openproblems-bio/task_genetic_perturbation_prediction/issues
-  repository: https://github.com/openproblems-bio/task_genetic_perturbation_prediction
+  issue_tracker: https://github.com/yangyaxi4444/task_genetic_perturbation_prediction/issues
+  repository: https://github.com/yangyaxi4444/task_genetic_perturbation_prediction
   docker_registry: ghcr.io
 
 label: Genetic perturbation prediction
