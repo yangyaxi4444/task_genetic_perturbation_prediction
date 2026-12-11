@@ -6,7 +6,7 @@ An [Open Problems](https://openproblems.bio) task that ports the double-perturba
 
 Built at SpaceHack 5.0 / BioHackathon Germany 2026, **Task 7: porting existing benchmarks to Open Problems**.
 
-> **Status: work in progress.** The pipeline runs end to end on synthetic data and its Viash components pass their tests with the native engine. It has **not** been run on real data, in Docker, or through Nextflow yet. See [What has and has not been tested](#what-has-and-has-not-been-tested).
+> **Status: work in progress.** All 6 components pass the Viash tests in Docker (17/17). On real Norman data the baselines reproduce the paper per perturbation (r 0.94–0.97). Not yet run through the Nextflow workflow; deep-learning methods not ported. See [What has and has not been tested](#what-has-and-has-not-been-tested).
 
 ## Scientific objective
 
@@ -98,6 +98,25 @@ python scripts/create_resources/norman_local.py --input <file.h5ad> --source scf
     --output resources/datasets/norman/dataset.anndata.zarr
 ```
 
+## Results on real data (Norman 2019)
+
+Norman 2019 as processed by GEARS (Harvard Dataverse file 6154020), the paper's split protocol, mean ± SD over seeds 1–5, top 1,000 control-expressed genes. Plain Python run of the same components (`scripts/run_norman_local.py`).
+
+| method | L2 ↓ | Pearson delta ↑ | Pearson ↑ |
+|---|---|---|---|
+| ground_truth | 0.000 | 1.000 | 1.000 |
+| additive | 2.628 ± 0.256 | 0.910 ± 0.009 | 0.993 ± 0.001 |
+| linear_pca_adapted* | 4.171 ± 0.185 | 0.675 ± 0.034 | 0.984 ± 0.002 |
+| no_change | 5.498 ± 0.231 | 0.000 | 0.971 ± 0.003 |
+
+*Our adaptation to double perturbations, not the paper's model.
+
+**Comparison with the paper** (`scripts/per_perturbation_scores.py`, then `scripts/compare_with_paper.py --paper_xlsx <paper repo>/source_data/perturbation_prediction.xlsx`): per perturbation, the port's no_change and additive scores correlate with the paper's at r = 0.970 (L2), 0.947 (Pearson) and 0.939 (Pearson delta) over the 93 shared held-out doubles, despite the different preprocessing of Norman (DEVIATIONS D1).
+
+**Open Problems control scaling:** 0 of the port's 30 scores (2 methods × 5 seeds × 3 metrics) fall outside the no_change–ground_truth range. Applying the same scaling to the paper's reported scores of its 8 methods: 10/120 fall outside, all CPA (worse than no change), and Pearson delta cannot be scaled at all because no_change is undefined there (DEVIATIONS D5). Plain Pearson has a very narrow control band (0.971–1.000), so small raw differences become large scaled ones.
+
+![Port vs paper and OP QC](results/paper_vs_port.png)
+
 ## Smoke-test results (synthetic data only)
 
 Synthetic data: 300 genes, 20 single perturbations and 60 doubles (30 train, 15 test, 15 held out). Doubles were simulated as additive effects plus sparse interactions. Split: `ahlmann_eltze_2025`, seed 1.
@@ -109,31 +128,30 @@ Synthetic data: 300 genes, 20 single perturbations and 60 doubles (30 train, 15 
 | linear_pca_adapted | 13.857 | 0.714 | 0.895 |
 | no_change | 20.470 | 0.000 | 0.756 |
 
-These numbers show that the pipeline and metrics behave as expected. The data was simulated to be mostly additive, so they say **nothing** about how the methods perform on real data. **No real-data results have been produced yet.**
+These numbers show that the pipeline and metrics behave as expected. The data was simulated to be mostly additive, so they say **nothing** about how the methods perform on real data.
 
 ## What has and has not been tested
 
 | | Status |
 |---|---|
-| `python scripts/smoke_test.py` (all invariants) | ✅ passed. Python 3.13.18, fresh venv from `requirements.txt` |
+| `python scripts/smoke_test.py` (all invariants) | ✅ passed. Python 3.13.18 (fresh venv from `requirements.txt`) and macOS Python 3.9 (`anndata==0.10.9 "zarr<3" "pandas<2.3"`) |
 | Split identical to the paper's split code (synthetic data, seeds 1 and 2 in the smoke test; also checked seed 3) | ✅ passed |
 | `viash ns list`: all 8 configs parse | ✅ passed (Viash 0.9.7) |
 | `viash test` native engine, `run_and_check_output.py`, all 6 components | ✅ passed |
-| `check_config.py` for the 5 components that have it | ⚠️ All checks pass **except URL reachability**, which could not run in the build environment (no network access to github.com/doi.org); it was skipped. **Known issue:** the two control methods use the task's own repository link from `_viash.yaml` (`github.com/openproblems-bio/task_genetic_perturbation_prediction`), which does not exist yet. This check will fail until the repo is created under that name or `links` in `_viash.yaml` is changed. |
+| `viash test` with the Docker engine, all 6 components (`run_and_check_output`, `check_config` incl. URL checks) | ✅ passed 17/17 (Viash 0.9.7, Docker 29.10.1 on Apple Silicon with `DOCKER_DEFAULT_PLATFORM=linux/amd64`, since `openproblems/base_python:1` has no arm64 image) |
 | `viash ns build --runner nextflow`: all 8 configs build | ✅ passed |
-| `viash test` with the Docker engine | ❌ not run (no Docker daemon available) |
 | `process_datasets` / `run_benchmark` Nextflow workflows | ❌ not run (Nextflow not installed) |
-| Real Norman data | ❌ not run (data hosts not reachable from the build environment) |
+| Real Norman data, seeds 1–5 | ✅ run (plain Python, same components); compared with the paper per perturbation |
 
 ## Limitations and next steps
 
-1. Create the GitHub repo (or point `links.repository` / `links.issue_tracker` in `_viash.yaml` to the real one) so `check_config.py` URL checks can pass.
-2. **Run on real Norman data**, seeds 1 to 5, and compare additive vs no change with the paper's Fig. 1.
-3. Run the component tests in Docker, and the Nextflow workflows (`src/workflows/process_datasets/test.sh`, `scripts/run_benchmark/run_test_local.sh`).
-4. Upload test resources to LaminDB as other Open Problems tasks do. They are currently regenerated locally by `scripts/smoke_test.py`. Until then, the GitHub Actions test workflow (`.github/workflows/test.yaml`, inherited from the template) will likely fail, because it expects downloadable test resources. CI has not been run.
+1. Run the Nextflow workflows (`src/workflows/process_datasets/test.sh`, `scripts/run_benchmark/run_test_local.sh`) so real-data scores carry Nextflow provenance.
+2. Replace the 0 for no_change's Pearson delta with a random control (DEVIATIONS D5).
+3. Use the scFoundation-processed Norman the paper's figure used (needs the authors' forked GEARS preprocessing; DEVIATIONS D1).
+4. Upload test resources to LaminDB as other Open Problems tasks do; until then the inherited GitHub Actions test workflow will likely fail. CI has not been run.
 5. Add a Norman loader to `openproblems-bio/datasets`.
-6. Add the single-perturbation setting (Adamson, Replogle K562/RPE1) with the paper's exact linear model.
-7. Wrap GEARS / scGPT as methods (GPU).
+6. Wrap GEARS / scGPT / CPA as methods (GPU); expect CPA to fall outside the control range.
+7. Add the single-perturbation setting (Adamson, Replogle K562/RPE1) with the paper's exact linear model.
 8. Replace the template `thumbnail.svg`; add author ORCID/GitHub.
 
 ## Repository layout
