@@ -113,7 +113,7 @@ Norman 2019 as processed by GEARS (Harvard Dataverse file 6154020), the paper's 
 
 **Comparison with the paper** (`scripts/per_perturbation_scores.py`, then `scripts/compare_with_paper.py --paper_xlsx <paper repo>/source_data/perturbation_prediction.xlsx`): per perturbation, the port's no_change and additive scores correlate with the paper's at r = 0.970 (L2), 0.947 (Pearson) and 0.939 (Pearson delta) over the 93 shared held-out doubles, despite the different preprocessing of Norman (DEVIATIONS D1).
 
-**Open Problems control scaling:** 0 of the port's 30 scores (2 methods × 5 seeds × 3 metrics) fall outside the no_change–ground_truth range. Applying the same scaling to the paper's reported scores of its 8 methods: 10/120 fall outside, all CPA (worse than no change), and Pearson delta cannot be scaled at all because no_change is undefined there (DEVIATIONS D5). Plain Pearson has a very narrow control band (0.971–1.000), so small raw differences become large scaled ones.
+**Open Problems control scaling:** 0 of the port's 30 scores (2 methods × 5 seeds × 3 metrics) fall outside the no_change–ground_truth range. Of 120 candidate paper scores, 80 have defined controls (8 methods × 5 seeds × L2 and Pearson). **10/80** are outside the control range, all CPA (5 per metric). The other 40 are unscalable because no_change has undefined Pearson delta. The previous 10/120 used a zero substitute for that missing control. The port still uses this convention for its own 30 scores (D5). Plain Pearson has a very narrow control band (0.971–1.000), so small raw differences become large scaled ones.
 
 ![Port vs paper and OP QC](results/paper_vs_port.png)
 

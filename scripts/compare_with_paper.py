@@ -14,7 +14,8 @@ Notes
   over seeds on both sides and matched by perturbation name (gene order normalised).
 - Port data: GEARS-processed Norman; paper: scFoundation-processed Norman.
 - OP scaling: scaled = (score - no_change) / (ground_truth - no_change); a score is outside the
-  control range if scaled < 0 or > 1. Pearson delta of no_change is undefined; scored 0 (DEVIATIONS D5).
+  control range if scaled < 0 or > 1. Pearson delta of no_change is undefined; scored 0 only in the port (D5).
+  Paper rows with undefined controls are excluded from the denominator.
 """
 import argparse
 from pathlib import Path
@@ -76,8 +77,12 @@ def main():
       for col, pos in score_cols:
         neg = g.loc["no_change", col]
         posv = g.loc["ground_truth", col] if controls_pos is None else pos
+        if not np.isfinite([neg, posv]).all() or posv == neg:
+          continue
         for meth in g.index.drop([i for i in ["no_change", "ground_truth"] if i in g.index]):
           s = (g.loc[meth, col] - neg) / (posv - neg)
+          if not np.isfinite(s):
+            continue
           rows.append(dict(seed=seed, metric=col, method=meth, scaled=s, outside=bool(s < 0 or s > 1)))
     return pd.DataFrame(rows)
 
@@ -86,7 +91,7 @@ def main():
   qc_port = qc(port_means, [(x, None) for x, _, _ in METRICS], None)
   qc_port.to_csv(out / "op_qc_port.csv", index=False)
 
-  pp = paper[paper.train == "test"].copy(); pp["r2_delta"] = pp["r2_delta"].fillna(0.0)
+  pp = paper[paper.train == "test"].copy()
   paper_means = pp.groupby(["seed", "method"])[[y for _, y, _ in METRICS]].mean().reset_index()
   qc_paper = qc(paper_means, [("l2", 0.0), ("r2", 1.0), ("r2_delta", 1.0)], True)
   qc_paper.to_csv(out / "op_qc_paper_projection.csv", index=False)
@@ -100,12 +105,12 @@ def main():
   fig = plt.figure(figsize=(17, 8.2))
   rs = [parity[x][0] for x, _, _ in METRICS]
   unscalable = [t for x, y, t in METRICS if paper[paper.method == "no_change"][y].isna().all()]
-  parts = [f"Baselines reproduce the paper (r {min(rs):.2f}\u2013{max(rs):.2f})"]
+  parts = [f"Baseline agreement with the paper (r {min(rs):.2f}\u2013{max(rs):.2f})"]
   if p_out_methods:
-    parts.append(f"OP QC would flag {', '.join(m.upper() for m in p_out_methods)}")
+    parts.append(f"Outside controls: {', '.join(m.upper() for m in p_out_methods)}")
   if unscalable:
-    parts.append(f"cannot scale {', '.join(unscalable)}")
-  title = parts[0] + (";\n" + " and ".join(parts[1:]) if len(parts) > 1 else "")
+    parts.append(f"Undefined control for {', '.join(unscalable)}")
+  title = parts[0] + ("\n" + "  |  ".join(parts[1:]) if len(parts) > 1 else "")
   fig.text(0.04, 0.955, "Project 07 \u00b7 Porting existing benchmarks to Open Problems", color="#3b4170", fontsize=12, weight="bold")
   fig.text(0.04, 0.845, title, fontsize=22, weight="bold", linespacing=1.15)
 
@@ -132,7 +137,7 @@ def main():
            fontsize=9.5, color="#444")
 
   # right: OP QC
-  fig.text(0.58, 0.765, "Scored by Open Problems QC", fontsize=15, weight="bold", color=BROWN)
+  fig.text(0.58, 0.765, "Projected Open Problems scores", fontsize=15, weight="bold", color=BROWN)
   fig.text(0.58, 0.71, "Scaled score per method and seed · methods should fall in the white band,\n"
            "between no change (0) and ground truth (1)", fontsize=10, color="#444")
   ax = fig.add_axes([0.66, 0.30, 0.25, 0.36])
@@ -163,7 +168,7 @@ def main():
   fig.add_artist(plt.Line2D([0.58, 0.96], [0.185, 0.185], color="#ddd", lw=1))
   fig.text(0.58, 0.075, f"{n_out} / {n_all}", fontsize=40, weight="bold", color=BROWN)
   fig.text(0.70, 0.075, f"port scores fall outside the control range\n(2 baselines x 5 seeds x 3 metrics; no change's\nPearson delta scored 0, undefined in the paper).\n"
-           f"Paper's 8 methods, projected: {p_out} / {p_all} outside, all {', '.join(p_out_methods).upper() if p_out_methods else 'none'}.", fontsize=11)
+           f"Paper (scalable only): {p_out} / {p_all} outside, all {', '.join(p_out_methods).upper() if p_out_methods else 'none'}.", fontsize=11)
   fig.savefig(out / "paper_vs_port.png", dpi=160)
 
   print("parity r:", {k: round(v[0], 3) for k, v in parity.items()}, "n:", {k: v[1] for k, v in parity.items()})
